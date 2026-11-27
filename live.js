@@ -1,2 +1,2 @@
 /* Mises à jour du jour (compos, absents, résultats, nouveaux matchs). Fichier modifié par Claude. */
-window.LIVE={"v":16,"abs":{},"absSet":{},"xi":{},"goals":{},"score":{},"matches":[]};
+window.LIVE={"v":17,"abs":{},"absSet":{},"off":{"w31":true},"xi":{"w31":{"Werder Brême":[["Niclas Füllkrug"],["Eren Dinkçi","Chuki","Paul Erevbenagie"],["Ludovit Reis","Youri Regeer"],["Arthur","Amos Pieper","Marco Friedl","Olivier Deman"],["Karl Hein"]],"Gladbach":[["Shuto Machino"],["Wael Mohya","Franck Honorat"],["Jens Castrop","Florian Neuhaus","Zento Uno","Joe Scally"],["Fabio Chiarodia","Philipp Sander","Kevin Diks"],["Daniel Batz"]]}},"goals":{},"score":{},"matches":[]};
