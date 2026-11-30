@@ -843,7 +843,7 @@ async function syncApi(force){
   try{
     if(AP.range!==today||force==='range'){
       const from=dstr(addDays(new Date(),-1)),to=dstr(addDays(new Date(),6));
-      for(const id of Object.keys(API.lg)){const r=await apiGet(`fixtures?league=${id}&season=${API.season}&from=${from}&to=${to}&timezone=Europe/Paris`);r.forEach(f=>{const m=linkFixture(f);if(m&&m.isNew){news.add++;delete m.isNew}})}
+      for(let i=-1;i<=6;i++){const day=dstr(addDays(new Date(),i));const r=await apiGet(`fixtures?date=${day}&timezone=Europe/Paris`);r.forEach(f=>{if(!API.lg[f.league&&f.league.id])return;const m=linkFixture(f);if(m&&m.isNew){news.add++;delete m.isNew}})}
       AP.range=today;apSave();
     }
     const todays=S.matches.filter(m=>m.api&&m.date===today);
