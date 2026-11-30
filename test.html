@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test API-Football</title>
+<style>
+body{margin:0;font:15px/1.45 -apple-system,system-ui,sans-serif;background:#101640;color:#f6f7ff;padding:16px;max-width:520px;margin:auto}
+h1{font-size:20px;margin:6px 0 12px}
+input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:0;font-size:15px;margin-bottom:8px}
+button{background:#ffc93c;color:#121a4a;border:0;border-radius:10px;padding:11px 14px;font-weight:700;font-size:15px}
+button.sm{padding:7px 10px;font-size:13px;margin-top:6px}
+.card{background:#232d74;border-radius:12px;padding:12px;margin:10px 0}
+.small{opacity:.75;font-size:13px}
+.err{background:#ff5a4e;color:#fff}
+.ok{color:#7dffb0}
+pre{white-space:pre-wrap;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Test API-Football</h1>
+<p class="small">Colle ta clé (elle reste uniquement sur ton téléphone), puis touche « Tester ». Chaque test utilise 2 requêtes sur les 100 du jour, et chaque bouton « Compos » en utilise 1.</p>
+<input id="k" placeholder="Ta clé API-Football" autocomplete="off">
+<button id="go">Tester</button>
+<div id="out"></div>
+<script>
+const LEAGUES={39:'Premier League',140:'Liga',135:'Serie A',78:'Bundesliga',61:'Ligue 1',2:'Ligue des champions',3:'Ligue Europa',848:'Ligue Conférence'};
+const $=id=>document.getElementById(id),out=$('out');
+try{$('k').value=localStorage.getItem('apif-key')||''}catch(e){}
+function card(html,cls){const d=document.createElement('div');d.className='card '+(cls||'');d.innerHTML=html;out.appendChild(d);return d}
+async function api(path){
+  const key=$('k').value.trim();
+  const r=await fetch('https://v3.football.api-sports.io/'+path,{headers:{'x-apisports-key':key}});
+  const j=await r.json();
+  const errs=j.errors&&(Array.isArray(j.errors)?j.errors.length:Object.keys(j.errors).length)?j.errors:null;
+  return {j,errs};
+}
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+$('go').onclick=async()=>{
+  out.innerHTML='';
+  const key=$('k').value.trim();if(!key){card('Colle d’abord ta clé.','err');return}
+  try{localStorage.setItem('apif-key',key)}catch(e){}
+  try{
+    const s=await api('status');
+    if(s.errs){card('Erreur clé : <pre>'+esc(JSON.stringify(s.errs,null,1))+'</pre>','err');return}
+    const a=s.j.response||{};
+    card(`<b class="ok">Clé valide</b><br><span class="small">Offre : ${esc(a.subscription&&a.subscription.plan)} · Requêtes aujourd’hui : ${esc(a.requests&&a.requests.current)} / ${esc(a.requests&&a.requests.limit_day)}</span>`);
+    const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const f=await api('fixtures?date='+day+'&timezone=Europe/Paris');
+    if(f.errs){card('Erreur matchs du jour : <pre>'+esc(JSON.stringify(f.errs,null,1))+'</pre>','err');return}
+    const list=(f.j.response||[]).filter(x=>LEAGUES[x.league.id]);
+    if(!list.length){card('Aucun match des 8 compétitions trouvé aujourd’hui ('+day+'). '+(f.j.results||0)+' matchs au total dans le monde.','err');return}
+    list.sort((x,y)=>x.fixture.timestamp-y.fixture.timestamp).forEach(x=>{
+      const t=new Date(x.fixture.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+      const c=card(`<span class="small">${LEAGUES[x.league.id]} · ${t} · saison ${x.league.season}</span><br><b>${esc(x.teams.home.name)} – ${esc(x.teams.away.name)}</b><br><button class="sm">Compos</button><div class="lu"></div>`);
+      c.querySelector('button').onclick=async()=>{
+        const box=c.querySelector('.lu');box.textContent='Chargement…';
+        const l=await api('fixtures/lineups?fixture='+x.fixture.id);
+        if(l.errs){box.innerHTML='<pre>'+esc(JSON.stringify(l.errs,null,1))+'</pre>';return}
+        const r=l.j.response||[];
+        if(!r.length){box.innerHTML='<p class="small">Pas encore de compo officielle. Elles arrivent en général 20 à 40 minutes avant le coup d’envoi.</p>';return}
+        box.innerHTML=r.map(tm=>`<p><b>${esc(tm.team.name)}</b> <span class="small">${esc(tm.formation||'')}</span><br>${tm.startXI.map(p=>esc(p.player.name)).join(', ')}</p>`).join('');
+      };
+    });
+  }catch(e){card('Erreur réseau : '+esc(e.message),'err')}
+};
+</script>
+</body>
+</html>
