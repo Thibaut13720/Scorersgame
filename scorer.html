@@ -254,7 +254,7 @@ const OBJ=[['o1','Valide ton premier match',50,()=>Object.keys(S.picks).length>=
 const DEFIS=[['d1','Trouve 3 buteurs',50,()=>S.found,3],['d2','Joue 10 matchs',50,()=>S.played,10],['d3','Trouve un buteur Or',50,()=>S.gold,1]];
 
 /* ===== État ===== */
-const KEY='scorer-app-v6';
+const KEY='scorer-app-v7';
 const fresh=()=>({user:null,xp:0,cr:0,pts:0,picks:{},res:{},kits:{},badges:[],crests:[],kitsDone:[],albums:[],claimed:[],owned:[],stock:{},leagues:[],tour:false,invited:false,notif:true,title:null,found:0,played:0,gold:0,both:0,saves:0,best:0,fav:{},wf:0,perfC:{},weekend:null,view:'matchs',comp:'TOUS',wk:1,open:null,side:'h',sel:{},rtab:0,rcomp:'TOUS',ccomp:null,cclub:null});
 let S;try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=fresh()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -282,7 +282,7 @@ function signup(){return `<main style="padding-top:12vh"><div class="d" style="f
 function matchCard(m){const p=S.picks[m.id],r=S.res[m.id];
 if(m.done&&!p){const sc=scorers(m);return `<button class="card mc" data-open="${m.id}" aria-label="${esc(m.h)} ${m.score} ${esc(m.a)}"><span class="team">${crest(m.h,46)}<span class="nm">${esc(m.h)}</span>${scList(sc.h)}</span><span class="mid"><span class="meta">${flag(m.comp)} ${m.t.replace(':','h')} · Terminé</span><span class="t" style="font-size:34px">${m.score.replace('–','-')}</span>${sc.x.length?`<span style="text-align:center">${scList(sc.x)}</span>`:''}</span><span class="team">${crest(m.a,46)}<span class="nm">${esc(m.a)}</span>${scList(sc.a)}</span></button>`}
 const sl=(sd)=>{const n=p&&p[sd];if(!n)return `<span class="slot" aria-label="Choisir un buteur">+</span>`;const k=m[sd];const st=r?(goalsOf(m,n)?'win':(r.subFor===sd?'win':'miss')):'';const shown=r&&r.subFor===sd?p.s:n;return `<span class="slot f ${st}">${shirt(sd==='h'?m.h:m.a,(m.xi[sd].find(x=>x[1]===n)||[])[0],sd==='h'?'dom':'ext')}<span class="sn">${esc(short(shown))}</span></span>`};
-return `<button class="card mc" data-open="${m.id}" aria-label="${esc(m.h)} contre ${esc(m.a)}"><span class="team">${crest(m.h,46)}<span class="nm">${esc(m.h)}</span></span><span class="mid"><span class="meta">${flag(m.comp)} ${r?'Terminé':m.t?m.t.replace(':','h'):'Horaire à confirmer'}</span>${r?`<span class="t">${m.score.replace('–','-')}</span>`:''}<span class="slots">${sl('h')}${sl('a')}</span>${r?`<span class="xp" style="font-size:16px">+${r.pts} pt${r.pts>1?'s':''}</span>`:''}</span><span class="team">${crest(m.a,46)}<span class="nm">${esc(m.a)}</span></span></button>`}
+return `<button class="card mc" data-open="${m.id}" aria-label="${esc(m.h)} contre ${esc(m.a)}"><span class="team">${crest(m.h,46)}<span class="nm">${esc(m.h)}</span></span><span class="mid"><span class="meta">${flag(m.comp)} ${r?'Terminé':m.live&&!m.done?`<b style="color:#ff5b5b">● ${m.live.min||''}' · ${m.live.score}</b>`:m.t?m.t.replace(':','h'):'Horaire à confirmer'}</span>${r?`<span class="t">${m.score.replace('–','-')}</span>`:''}<span class="slots">${sl('h')}${sl('a')}</span>${r?`<span class="xp" style="font-size:16px">+${r.pts} pt${r.pts>1?'s':''}</span>`:''}</span><span class="team">${crest(m.a,46)}<span class="nm">${esc(m.a)}</span></span></button>`}
 function matchs(){const list=MATCHES.filter(m=>m.wk===S.wk&&(S.comp==='TOUS'||m.comp===S.comp));
 const wkM=MATCHES.filter(m=>m.wk===S.wk),nP=wkM.filter(m=>S.picks[m.id]&&!S.res[m.id]&&m.done).length,nV=wkM.filter(m=>S.picks[m.id]).length,nR=wkM.filter(m=>S.res[m.id]).length;
 let body='';
@@ -434,8 +434,72 @@ return topBar('Mon compte')+`<main><section style="display:flex;align-items:cent
 <div class="h2"><b>Paliers</b></div><div class="chips">${[5,10,15,20,30].map(x=>`<span class="card" style="flex:none;width:96px;padding:10px;text-align:center;${L>=x?'border-color:var(--y)':''}"><span class="d" style="font-size:24px;display:block">${x}</span><b style="font-size:13px">${title(x)}</b><br><span class="sub">+${lvCr(x)}</span></span>`).join('')}</div>
 <div class="h2"><b>Records</b></div><section class="card">${[['Meilleur match',S.best+' pts'],['Taux de réussite',nr?Math.round(S.found/(nr*2)*100)+' %':'—'],['Remplaçants sauveurs',S.saves],['Joueur le plus choisi',fav?esc(short(fav[0])):'—']].map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</section>
 <div class="h2"><b>Réglages</b></div><section class="card"><div class="set"><span>Pseudo</span><b>${esc(u.name)}</b></div><div class="set"><span>Club de cœur</span><b>${esc(u.club)}</b></div><div class="set"><span>Notifications (compos, buts)</span><button class="tg ${S.notif?'on':''}" data-act="notif" role="switch" aria-checked="${S.notif}" aria-label="Notifications"></button></div></section>
+${apiCard()}
 <button class="btn bl w100" style="margin-top:14px" data-act="reset">Repartir de zéro</button>
 <p class="sub" style="text-align:center;margin:14px 0">Prototype · prochaine journée (4 au 7 déc.) et matchs du 27-28 nov.</p></main>`}
+
+/* ===== Données en direct (API-Football) ===== */
+const API={base:'https://v3.football.api-sports.io/',cap:92,lg:{39:'ANG',140:'ESP',135:'ITA',78:'ALL',61:'FRA',2:'C1',3:'C2',848:'C3'}};
+const AK='apif-key',AC='scorer-app-api';
+const apiKey=()=>{try{return (localStorage.getItem(AK)||'').trim()}catch(e){return ''}};
+let AP;try{AP=JSON.parse(localStorage.getItem(AC)||'{}')}catch(e){AP={}}AP.fx=AP.fx||{};AP.ov=AP.ov||{};AP.try=AP.try||{};
+const apSave=()=>{try{localStorage.setItem(AC,JSON.stringify(AP))}catch(e){}};
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const kickT=m=>{const x=new Date(m.date+'T'+(m.t||'21:00')+':00').getTime();return isNaN(x)?null:x};
+function apiLeft(){const d=dstr(new Date());if(AP.day!==d){AP.day=d;AP.n=0;AP.calls=[]}return API.cap-(AP.n||0)}
+const zz=ms=>new Promise(r=>setTimeout(r,ms));
+async function apiGet(path){
+  if(!apiKey())throw new Error('Pas de clé');if(apiLeft()<=0)throw new Error('Quota du jour atteint');
+  AP.calls=(AP.calls||[]).filter(t=>Date.now()-t<60000);if(AP.calls.length>=8)await zz(60000-(Date.now()-AP.calls[0])+500);
+  AP.calls.push(Date.now());AP.n=(AP.n||0)+1;apSave();
+  const r=await fetch(API.base+path,{headers:{'x-apisports-key':apiKey()}});const j=await r.json();
+  const e=j.errors&&(Array.isArray(j.errors)?j.errors.length:Object.keys(j.errors).length);
+  if(e){AP.err=Object.values(j.errors).join(' ');apSave();throw new Error(AP.err)}AP.err='';return j.response||[]}
+const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[øØ]/g,'o').replace(/ß/g,'ss').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const TEAMAL={'paris saint germain':'PSG','marseille':'OM','bayern munchen':'Bayern Munich','1 fc koln':'Cologne','fsv mainz 05':'Mayence','borussia monchengladbach':'Gladbach','eintracht frankfurt':'Francfort','sc freiburg':'Fribourg','fc augsburg':'Augsbourg','hamburger sv':'Hambourg','werder bremen':'Werder Brême','athletic club':'Athletic Bilbao','atletico madrid':'Atlético Madrid','sevilla':'Séville','valencia':'Valence','barcelona':'Barcelone','napoli':'Naples','as roma':'AS Rome','venezia':'Venise','bologna':'Bologne','parma':'Parme','como':'Côme','manchester united':'Man United','manchester city':'Man City','nottingham forest':'Nottingham Forest','tottenham':'Tottenham','wolves':'Wolves','crvena zvezda':'Etoile Rouge de Belgrade','gent':'La Gantoise','nec nijmegen':'N.E.C Nijmegen','olympiakos piraeus':'Olympiacos','slavia praha':'Slavia Prague','sparta praha':'Sparta Prague','fc copenhagen':'Copenhague','aek athens':'AEK Athènes','union st gilloise':'Union SG','rayo vallecano':'Rayo Vallecano','celta vigo':'Celta Vigo','alaves':'Alavés'};
+const tks=s=>nrm(s).split(' ').filter(w=>w.length>2&&!['club','real','united','city','sporting','fc','afc','calcio'].includes(w));
+function tsim(a,b){if(nrm(a)===nrm(b))return 1;if(TEAMAL[nrm(b)]===a)return 1;const A=tks(a),B=tks(b);if(!A.length||!B.length)return 0;let h=0;A.forEach(x=>{if(B.some(y=>y===x||(x.length>=4&&y.length>=4&&x.slice(0,4)===y.slice(0,4))))h++});return h/Math.max(A.length,B.length)}
+const PL4={G:'Gardien',D:'Défenseur',M:'Milieu',F:'Attaquant'},PQ={G:'G',D:'D',M:'M',F:'A'};
+function apiPl(m,sd,name,num,pos){const club=sd==='h'?m.h:m.a;const pool=[...(m.xi0||m.xi)[sd],...(m.bench0||m.bench)[sd],...(RD.SQ[club]||[]).map(p=>[p[0],p[1],p[2]==='A'?'Attaquant':p[2]==='M'?'Milieu':p[2]==='D'?'Défenseur':'Gardien',PCT[p[1]]])];
+  const n=nrm(name);let f=pool.find(p=>nrm(p[1])===n);
+  if(!f){const w=n.split(' '),sur=w[w.length-1],ini=w.length>1&&w[0].length<=2?w[0][0]:'';let c=pool.filter(p=>{const q=nrm(p[1]);return q.split(' ').includes(sur)||q.endsWith(sur)});
+    if(c.length>1&&ini)c=c.filter(p=>nrm(p[1])[0]===ini);if(c.length>1&&num!=null)c=c.filter(p=>String(p[0])===String(num));
+    if(!c.length&&num!=null)c=pool.filter(p=>String(p[0])===String(num)&&nrm(p[1]).includes(sur.slice(0,4)));f=c[0]}
+  if(f)return [num??f[0],f[1],f[2],PCT[f[1]]];
+  if(pos&&!POS[name])POS[name]=PQ[pos];return [num,name,PL4[pos]||'',undefined]}
+function applyOv(m){const o=AP.ov[m.id];if(!o)return;if(!m.xi0){m.xi0={h:m.xi.h,a:m.xi.a};m.bench0={h:m.bench.h,a:m.bench.a}}
+  if(o.rows){m.rows=o.rows;m.xi={h:o.rows.h.flat(),a:o.rows.a.flat()};m.src={h:'off',a:'off'};m.off={h:true,a:true};if(o.bench)m.bench=o.bench;['h','a'].forEach(s=>m.xi[s].forEach(p=>{if(p[3]!=null)PCT[p[1]]=p[3]}))}
+  if(o.done){m.goals=o.goals;m.score=o.score;m.done=true}else if(o.live){m.live=o.live}}
+function linkFx(f){const comp=API.lg[f.league&&f.league.id];if(!comp)return;const d=f.fixture.date.slice(0,10);
+  const m=MATCHES.find(x=>!AP.fx[x.id]&&x.comp===comp&&(x.date===d||x.date.endsWith('-99'))&&tsim(x.h,f.teams.home.name)>=.5&&tsim(x.a,f.teams.away.name)>=.5);
+  if(m){AP.fx[m.id]={id:f.fixture.id,hid:f.teams.home.id,aid:f.teams.away.id};if(m.date.endsWith('-99')){m.date=d;m.t=f.fixture.date.slice(11,16)}}}
+function applyFull(m,f,news){const fx=AP.fx[m.id],sd=id=>id===fx.hid?'h':id===fx.aid?'a':null,o=AP.ov[m.id]=AP.ov[m.id]||{};
+  if(!o.rows&&f.lineups&&f.lineups.length>=2&&f.lineups.every(L=>L.startXI&&L.startXI.length)){const rows={},bench={};
+    f.lineups.forEach(L=>{const s=sd(L.team.id);if(!s)return;const g={};L.startXI.forEach(({player:p})=>{const r=p.grid?+p.grid.split(':')[0]:({G:1,D:2,M:3,F:4}[p.pos]||3);(g[r]=g[r]||[]).push(p)});
+      rows[s]=Object.keys(g).map(Number).sort((a,b)=>b-a).map(r=>g[r].sort((a,b)=>(a.grid?+a.grid.split(':')[1]:0)-(b.grid?+b.grid.split(':')[1]:0)).map(p=>apiPl(m,s,p.name,p.number,p.pos)));
+      bench[s]=(L.substitutes||[]).map(({player:p})=>apiPl(m,s,p.name,p.number,p.pos))});
+    if(rows.h&&rows.a){o.rows=rows;o.bench=bench;news.lu.push(m.h+' – '+m.a)}}
+  const st=f.fixture.status.short,goals=[];(f.events||[]).forEach(e=>{if(e.type==='Goal'&&!/own|missed/i.test(e.detail||'')&&e.player&&e.player.name){const s=sd(e.team.id);if(s)goals.push(apiPl(m,s,e.player.name,null,'')[1])}});
+  const score=f.goals.home+' – '+f.goals.away;
+  if(['FT','AET','PEN'].includes(st)){if(!o.done){o.done=true;o.goals=goals;o.score=score;news.res.push(m.h+' '+score+' '+m.a)}}else if(['1H','HT','2H','ET','BT','P','LIVE'].includes(st))o.live={score,min:f.fixture.status.elapsed};
+  applyOv(m)}
+let apiBusy=false;
+async function syncApi(manual){if(apiBusy||!apiKey())return;apiBusy=true;const news={lu:[],res:[]},now=Date.now(),today=dstr(new Date());
+  try{const want=[...new Set(MATCHES.filter(m=>!m.done&&!AP.fx[m.id]).map(m=>m.date.endsWith('-99')?null:m.date).filter(d=>d&&d>=dstr(new Date(now-864e5))&&d<=dstr(new Date(now+864e5))))];
+    AP.dd=AP.dd||{};for(const d of want){if(AP.dd[d]===today&&!manual)continue;const r=await apiGet('fixtures?date='+d+'&timezone=Europe/Paris');r.forEach(linkFx);AP.dd[d]=today}
+    const due=MATCHES.filter(m=>AP.fx[m.id]).filter(m=>{const k=kickT(m);if(!k)return false;const o=AP.ov[m.id]||{},last=AP.try[m.id]||0,gap=now-last;
+      if(o.done)return false;if(!o.rows&&now>k-70*60e3&&now<k+30*60e3)return gap>5*60e3||manual;
+      if(now>=k&&now<k+130*60e3)return gap>4*60e3||manual;if(now>=k+130*60e3&&now<k+2*864e5)return gap>10*60e3||manual;return false}).sort((a,b)=>kickT(a)-kickT(b));
+    for(const m of due){if(apiLeft()<=3)break;AP.try[m.id]=Date.now();const r=await apiGet('fixtures?id='+AP.fx[m.id].id+'&timezone=Europe/Paris');if(r[0])applyFull(m,r[0],news)}
+    AP.last=Date.now()}catch(e){AP.err=AP.err||String(e.message||e)}
+  apSave();apiBusy=false;
+  const msg=[news.lu.length?'Compo officielle : '+news.lu.join(', '):'',news.res.length?'Résultat : '+news.res.join(', '):''].filter(Boolean).join(' · ');
+  if(msg){toast(msg);if(S.notif&&news.lu.length&&'Notification' in window&&Notification.permission==='granted')try{new Notification('Scorer',{body:msg})}catch(e){}}
+  if(S.user&&(msg||manual||S.view==='compte'))render()}
+function apiBoot(){MATCHES.forEach(applyOv);if(apiKey()){syncApi();setInterval(()=>syncApi(),3*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncApi()})}}
+const apiCard=()=>{const k=apiKey();apiLeft();const hh=t=>t?new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'—';
+  return `<div class="h2"><b>Données en direct</b></div><section class="card" style="padding:16px">${k?`<p><b style="color:var(--g,#2ecc71)">Connecté à API-Football</b></p><p class="sub" style="margin:6px 0 12px">Compos officielles et résultats arrivent tout seuls quand l'appli est ouverte. Requêtes aujourd'hui : ${AP.n||0} / ${API.cap} · dernière mise à jour : ${hh(AP.last)}${AP.err?`<br><span style="color:#ff6b6b">Erreur : ${esc(AP.err)}</span>`:''}</p><div style="display:flex;gap:8px"><button class="btn by" style="flex:1" data-act="apisync">Mettre à jour</button><button class="btn bl" style="flex:1" data-act="apidel">Retirer la clé</button></div>`
+  :`<p class="sub" style="margin-bottom:10px">Colle ta clé API-Football pour recevoir les compos officielles et les résultats automatiquement.</p><form id="kf"><label for="kin">Clé API-Football</label><input id="kin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ta clé"><button class="btn by w100" style="margin-top:12px">Enregistrer</button></form>`}</section>`};
 
 /* ===== Rendu ===== */
 const VIEWS={matchs,match,weekend,classements,ligues,collection,boutique,compte};
@@ -444,6 +508,7 @@ app.innerHTML=(VIEWS[S.view]||matchs)()+nav();save()}
 function go(v){S.view=v;S.open=null;S.cclub=null;if(v!=='collection')S.ccomp=null;window.scrollTo(0,0);render()}
 
 document.addEventListener('submit',e=>{if(e.target.id==='su'){e.preventDefault();const n=$('#pseudo').value.trim();if(!n)return;S=fresh();S.user={name:n,club:$('#club').value};render();toast(`Bienvenue ${n} : tu pars de zéro`)}
+if(e.target.id==='kf'){e.preventDefault();const v=$('#kin').value.trim();if(!v)return;try{localStorage.setItem(AK,v)}catch(err){}AP.dd={};render();toast('Clé enregistrée, mise à jour en cours…');syncApi(true);if(!window._apiT){window._apiT=setInterval(()=>syncApi(),3*60e3)}}
 if(e.target.id==='lf'){e.preventDefault();const n=$('#lname').value.trim()||'Ma ligue';S.leagues.push({name:n,code:'SCR-'+String(1000+Math.floor(hsh(n)*8999)),members:[]});S.lg=S.leagues.length-1;closeSheet();render();toast('Ligue créée : partage le code')}
 if(e.target.id==='jf'){e.preventDefault();S.leagues.push({name:'Les copains du foot',code:$('#lcode').value.trim().toUpperCase()||'CPN-4821',members:[['Julien',Math.round(S.pts*.9)+4],['Pierre',Math.round(S.pts*.75)+2],['Mehdi',Math.round(S.pts*1.1)+1]]});S.lg=S.leagues.length-1;closeSheet();render();toast('Tu as rejoint la ligue')}});
 
@@ -466,7 +531,7 @@ else if(d.act){const a=d.act;
  if(a==='back'){S.view='matchs';S.open=null;render()}
  else if(a==='home'){go('matchs')}
  else if(a==='cback'){if(S.cclub)S.cclub=null;else S.ccomp=null;render()}
- else if(a==='lock'){const m=M(S.open);if(!(S.sel.h&&S.sel.a))return;S.picks[m.id]={h:S.sel.h,a:S.sel.a,s:S.sel.s||null};S.view='matchs';S.open=null;render();toast('Buteurs validés')}
+ else if(a==='lock'){const m=M(S.open);if(!(S.sel.h&&S.sel.a))return;const kt=kickT(m);if(!m.done&&kt&&Date.now()>=kt&&m.wk>0){toast('Match commencé : choix fermés');return}S.picks[m.id]={h:S.sel.h,a:S.sel.a,s:S.sel.s||null};S.view='matchs';S.open=null;render();toast('Buteurs validés')}
  else if(a==='results'){const n=MATCHES.filter(m=>m.done&&S.picks[m.id]&&!S.res[m.id]).length;sheet(`<div class="d" style="font-size:30px">Lancer les résultats ?</div><p class="sub" style="margin:8px 0 18px">${n} match${n>1?'s':''} validé${n>1?'s':''}. Tes choix seront figés et calculés avec les vrais buteurs du week-end. Les matchs sans choix ne comptent pas.</p><button class="btn by w100" data-act="run">Voir mes résultats</button><button class="btn bl w100" style="margin-top:8px" data-act="close">Continuer à choisir</button>`)}
  else if(a==='run'){closeSheet();runResults()}
  else if(a==='weekend'){S.view='weekend';window.scrollTo(0,0);render()}
@@ -477,11 +542,13 @@ else if(d.act){const a=d.act;
  else if(a==='invite'){const l=S.leagues[S.lg||0];S.invited=true;render();const txt=`Rejoins ma ligue Scorer « ${l.name} » avec le code ${l.code}`;try{navigator.clipboard.writeText(txt).then(()=>toast('Invitation copiée : colle-la sur WhatsApp'),()=>toast(txt))}catch(err){toast(txt)}}
  else if(a==='duel'){const l=S.leagues[S.lg||0];toast(l.members.length?`Duel contre ${l.members[0][0]} : le meilleur total du week-end gagne`:'Invite d\'abord des amis')}
  else if(a==='cup')toast('Coupe lancée : 1er tour ce week-end');
- else if(a==='notif'){S.notif=!S.notif;render()}
+ else if(a==='notif'){S.notif=!S.notif;render();if(S.notif&&'Notification' in window&&Notification.permission==='default')try{Notification.requestPermission()}catch(e){}}
+ else if(a==='apisync'){toast('Mise à jour…');syncApi(true)}
+ else if(a==='apidel'){try{localStorage.removeItem(AK)}catch(e){}render();toast('Clé retirée')}
  else if(a==='reset')sheet(`<div class="d" style="font-size:28px">Repartir de zéro ?</div><p class="sub" style="margin:8px 0 18px">Tes choix, ton XP, tes Crampons et ta collection seront effacés.</p><button class="btn by w100" data-act="reset2">Tout effacer</button><button class="btn bl w100" style="margin-top:8px" data-act="close">Annuler</button>`);
  else if(a==='reset2'){const u=S.user;S=fresh();S.user=u;closeSheet();render();toast('Compte remis à zéro')}
 }});
-render();
+apiBoot();render();
 </script>
 </body>
 </html>
