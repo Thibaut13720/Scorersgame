@@ -218,6 +218,7 @@ label{font-size:13px;color:var(--mute);display:block;margin:14px 0 6px}
 .pc{position:relative}.pc.mine{outline:2px solid var(--y);outline-offset:1px}.mtag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--y);color:#141414;font-size:9px;font-weight:600;padding:1px 6px;border-radius:999px;white-space:nowrap;z-index:2}
 .brw{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.brw:first-child{border-top:0}.brw.gl{background:rgba(41,209,122,.08)}.bnum{width:24px;color:var(--mute);font-size:13px}.bgl{font-size:13px}
 .mtag2{background:var(--y);color:#141414;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}.mypk{padding:10px 14px 12px;margin-bottom:10px}
+.ss.wb svg{opacity:.55}.wbt{font-size:9px;font-weight:600;color:#FFB020}
 </style>
 </head>
 <body>
@@ -525,13 +526,13 @@ function applyFull(m,f,news){if(AP.fx[m.id]&&f.league)AP.fx[m.id].rd=f.league.ro
     f.lineups.forEach(L=>{const s=sd(L.team.id);if(!s)return;const g={};L.startXI.forEach(({player:p})=>{const r=p.grid?+p.grid.split(':')[0]:({G:1,D:2,M:3,F:4}[p.pos]||3);(g[r]=g[r]||[]).push(p)});
       rows[s]=Object.keys(g).map(Number).sort((a,b)=>b-a).map(r=>g[r].sort((a,b)=>(a.grid?+a.grid.split(':')[1]:0)-(b.grid?+b.grid.split(':')[1]:0)).map(p=>apiPl(m,s,p.name,p.number,p.pos)));
       bench[s]=(L.substitutes||[]).map(({player:p})=>apiPl(m,s,p.name,p.number,p.pos))});
-    if(rows.h&&rows.a){o.rows=rows;o.bench=bench;news.lu.push(m.h+' – '+m.a)}}
+    if(rows.h&&rows.a){o.rows=rows;o.bench=bench;news.lu.push(m.h+' – '+m.a);const pk=S.picks[m.id];const xi=[...rows.h.flat(),...rows.a.flat()].map(x=>x[1]),bn=[...(bench.h||[]),...(bench.a||[])].map(x=>x[1]);if(pk)['h','a'].forEach(sd=>{const n=pk[sd];if(n&&!xi.includes(n))news.alert.push(`Attention : ${short(n)} ${bn.includes(n)?'démarre sur le banc':'n\'est pas dans le groupe'} (${m.h} – ${m.a})`)});if(pk&&pk.s&&[...rows.h.flat(),...rows.a.flat()].some(x=>x[1]===pk.s)){news.subx.push(`${short(pk.s)} est titulaire dans ${m.h} – ${m.a} : ton remplaçant est annulé, choisis-en un autre avant le coup d'envoi`);pk.s=null;if(S.open===m.id&&S.sel)S.sel.s=null}}}
   const st=f.fixture.status.short,goals=[];(f.events||[]).forEach(e=>{if(e.type==='Goal'&&!/own|missed/i.test(e.detail||'')&&e.player&&e.player.name){const s=sd(e.team.id);if(s)goals.push(apiPl(m,s,e.player.name,null,'')[1])}});
   const score=f.goals.home+' – '+f.goals.away;
   if(['FT','AET','PEN'].includes(st)){if(!o.done){o.done=true;o.goals=goals;o.score=score;news.res.push(m.h+' '+score+' '+m.a)}}else if(['1H','HT','2H','ET','BT','P','LIVE'].includes(st)){const prev=o.live&&o.live.score;if(prev!==score&&(f.goals.home+f.goals.away)>0){const ev=(f.events||[]).filter(e=>e.type==='Goal'&&!/missed/i.test(e.detail||'')).pop();const who=ev&&ev.player&&ev.player.name?(apiPl(m,sd(ev.team.id)||'h',ev.player.name,null,'')[1]):'';news.goal.push(`⚽ But${who?' de '+short(who):''} ! ${m.h} ${score} ${m.a}`)}o.live={score,min:f.fixture.status.elapsed}}
   applyOv(m)}
 let apiBusy=false;
-async function syncApi(manual){if(apiBusy||!apiKey())return;apiBusy=true;const news={lu:[],res:[],goal:[]},now=Date.now(),today=dstr(new Date());
+async function syncApi(manual){if(apiBusy||!apiKey())return;apiBusy=true;const news={lu:[],res:[],goal:[],subx:[],alert:[]},now=Date.now(),today=dstr(new Date());
   try{const want=[...new Set(MATCHES.filter(m=>!m.done&&!AP.fx[m.id]).map(m=>m.date.endsWith('-99')?null:m.date).filter(d=>d&&d>=dstr(new Date(now-864e5))&&d<=dstr(new Date(now+864e5))))];
     AP.dd=AP.dd||{};for(const d of want){if(AP.dd[d]===today&&!manual)continue;const r=await apiGet('fixtures?date='+d+'&timezone=Europe/Paris');r.forEach(linkFx);AP.dd[d]=today;AP.seen=AP.seen||{};AP.seen[d]=r.length}
     const due=MATCHES.filter(m=>AP.fx[m.id]).filter(m=>{const k=kickT(m);if(!k)return false;const o=AP.ov[m.id]||{},last=AP.try[m.id]||0,gap=now-last;
@@ -540,8 +541,8 @@ async function syncApi(manual){if(apiBusy||!apiKey())return;apiBusy=true;const n
     for(const m of due){if(apiLeft()<=3)break;AP.try[m.id]=Date.now();const r=await apiGet('fixtures?id='+AP.fx[m.id].id+'&timezone=Europe/Paris');if(r[0])applyFull(m,r[0],news)}
     AP.last=Date.now()}catch(e){AP.err=AP.err||String(e.message||e)}
   apSave();apiBusy=false;
-  const msg=[news.goal.join(' · '),news.lu.length?'Compo officielle : '+news.lu.join(', '):'',news.res.length?'Résultat : '+news.res.join(', '):''].filter(Boolean).join(' · ');
-  if(msg){toast(msg);if(news.goal.length&&navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}if(S.notif&&(news.lu.length||news.goal.length)&&'Notification' in window&&Notification.permission==='granted')try{new Notification('Scorer',{body:msg})}catch(e){}}
+  const msg=[news.alert.join(' · '),news.subx.join(' · '),news.goal.join(' · '),news.lu.length?'Compo officielle : '+news.lu.join(', '):'',news.res.length?'Résultat : '+news.res.join(', '):''].filter(Boolean).join(' · ');
+  if(msg){toast(msg);if(news.goal.length&&navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}if(S.notif&&(news.lu.length||news.goal.length||news.alert.length||news.subx.length)&&'Notification' in window&&Notification.permission==='granted')try{new Notification('Scorer',{body:msg})}catch(e){}}
   if(S.user&&(msg||manual||S.view==='niveau'))render()}
 function apiBoot(){MATCHES.forEach(applyOv);if(apiKey()){syncApi();setInterval(()=>syncApi(),2*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncApi()})}}
 const apiDiag=()=>{const td=dstr(new Date()),ms=MATCHES.filter(m=>m.date===td);if(!ms.length)return '';const seen=(AP.seen||{})[td];
@@ -554,7 +555,11 @@ const apiCard=()=>{const k=apiKey();apiLeft();const hh=t=>t?new Date(t).toLocale
 const LGID={FRA:61,ANG:39,ESP:140,ITA:135,ALL:78,C1:2,C2:3,C3:848},SEASON=2026;
 AP.std=AP.std||{};AP.ts=AP.ts||{};AP.tp=AP.tp||{};AP.h2h=AP.h2h||{};AP.nx=AP.nx||{};
 const INF=new Set();const fresh12=t=>t&&Date.now()-t<12*3600e3;
-async function once(key,fn){if(INF.has(key)||!apiKey())return;INF.add(key);try{await fn()}catch(e){AP.err=AP.err||String(e.message||e)}apSave();INF.delete(key);if(S.user&&(S.view==='matchs'||S.view==='match'||S.view==='resultats'))render()}
+AP.fail=AP.fail||{};
+const SEASONAL=/^(std|nx|ts|tp|sf)/;
+async function once(key,fn){if(INF.has(key)||!apiKey())return;if(AP.fail[key]&&Date.now()-AP.fail[key]<30*60e3)return;if(SEASONAL.test(key)&&AP.noSeason===dstr(new Date()))return;if(apiLeft()<=3)return;
+  INF.add(key);let ok=false;try{await fn();ok=true}catch(e){const m=String(e.message||e);AP.err=m;AP.fail[key]=Date.now();if(/season/i.test(m))AP.noSeason=dstr(new Date())}
+  apSave();INF.delete(key);if(ok&&S.user&&(S.view==='matchs'||S.view==='match'||S.view==='resultats'))setTimeout(render,0)}
 const rdLabel=r=>{const x=String(r||'').match(/(\d+)\s*$/);return x?'J.'+x[1]:''};
 function loadStd(c){if(fresh12((AP.std[c]||{}).t))return;once('std'+c,async()=>{const r=await apiGet(`standings?league=${LGID[c]}&season=${SEASON}`);const rows=[];((r[0]&&r[0].league&&r[0].league.standings)||[]).forEach(g=>g.forEach(x=>rows.push({rank:x.rank,id:x.team.id,name:x.team.name,form:x.form||'',pl:x.all&&x.all.played})));AP.std[c]={t:Date.now(),rows}})}
 function loadNext(c){if(fresh12((AP.nx[c]||{}).t))return;once('nx'+c,async()=>{const n=Date.now();const r=await apiGet(`fixtures?league=${LGID[c]}&season=${SEASON}&from=${dstr(new Date(n-7*864e5))}&to=${dstr(new Date(n+7*864e5))}&timezone=Europe/Paris`);r.forEach(linkFx);AP.nx[c]={t:Date.now()}})}
@@ -576,7 +581,7 @@ const emptyShirt=()=>`<svg viewBox="0 0 60 50" width="46" height="40" aria-hidde
 function homeTeam(m,sd){const c=sd==='h'?m.h:m.a,tr=teamRow(m.comp,c);const rk=`<span class="rkx ${sd}">${tr?ord(tr.rank):''}</span>`,sp='<span class="rkx"></span>';return `<span class="tm"><span class="cw">${sd==='h'?rk:sp}${crest(c,48)}${sd==='h'?sp:rk}</span><span class="nm">${esc(c)}</span>${formDots(tr&&tr.form)}</span>`}
 function matchCard(m){const p=S.picks[m.id],r=S.res[m.id],rn=rnum(m),rd=rn?'J'+rn:'';const n=p?(p.h?1:0)+(p.a?1:0):0;
   const meta=`${flag(m.comp)}${rd?`<b class="jn">${rd}</b><span class="dot">·</span>`:''}<span>${m.done||r?'Terminé':m.live?`<b style="color:var(--r)">● ${m.live.min||''}'</b>`:m.t?m.t.replace(':','h'):'Horaire à confirmer'}</span>`;
-  const sl=sd=>{const nm=p&&p[sd];if(!nm)return `<span class="ss">${emptyShirt()}</span>`;const st=r?(goalsOf(m,nm)?'win':(r.subFor===sd?'win':'miss')):'';const shown=r&&r.subFor===sd?p.s:nm;return `<span class="ss f ${st}">${shirt(sd==='h'?m.h:m.a,(m.xi[sd].find(x=>x[1]===nm)||[])[0],sd==='h'?'dom':'ext')}<span class="sn">${esc(short(shown))}</span></span>`};
+  const sl=sd=>{const nm=p&&p[sd];if(!nm)return `<span class="ss">${emptyShirt()}</span>`;const st=r?(goalsOf(m,nm)?'win':(r.subFor===sd?'win':'miss')):'';const shown=r&&r.subFor===sd?p.s:nm;const wb=!r&&m.off&&m.off[sd]&&!m.xi[sd].some(x=>x[1]===nm);return `<span class="ss f ${st} ${wb?'wb':''}">${shirt(sd==='h'?m.h:m.a,(m.xi[sd].find(x=>x[1]===nm)||m.bench[sd].find(x=>x[1]===nm)||[])[0],sd==='h'?'dom':'ext')}<span class="sn">${esc(short(shown))}</span>${wb?`<span class="wbt">${m.bench[sd].some(x=>x[1]===nm)?'Sur le banc':'Absent'}</span>`:''}</span>`};
   let mid;if(m.done&&!p){const sc=scorers(m);mid=`<span class="mid2"><span class="sc">${m.score.replace('–','-')}</span><span class="scl">${[...sc.h.map(x=>[x,'h']),...sc.a.map(x=>[x,'a'])].map(([[nm,c]])=>`<span>${balls(c)} ${esc(short(nm))}</span>`).join('')}</span></span>`}
   else mid=`<span class="mid2">${(m.done||m.live)?`<span class="sc">${m.done?m.score.replace('–','-'):m.live.score.replace('–','-')}</span>`:''}<span class="slots">${sl('h')}${sl('a')}</span></span>`;
   return `<button class="card mc2" data-open="${m.id}" aria-label="${esc(m.h)} contre ${esc(m.a)}"><span class="mtop"><span class="meta">${meta}</span>${m.done&&!p&&!r?'':`<span class="cnt ${n===2||r?'ok':''}">${r?`+${r.pts} pt${r.pts>1?'s':''}`:n+'/2'}</span>`}</span><span class="mrow">${homeTeam(m,'h')}${mid}${homeTeam(m,'a')}</span></button>`}
@@ -627,7 +632,7 @@ function tabClassement(m){const c=m.comp,ida=teamId(m,'h'),idb=teamId(m,'a');if(
 function tabH2H(m){const ida=teamId(m,'h'),idb=teamId(m,'a');if(!apiKey())return noKey();if(!ida||!idb)return '<p class="sub" style="margin-top:14px">Équipes pas encore reconnues dans l\'API. Réessaie après la prochaine mise à jour.</p>';loadH2H(ida,idb);
   const h=AP.h2h[[ida,idb].sort().join('-')];if(!h)return loading()+err();if(!h.l.length)return '<section class="card empty" style="margin-top:14px"><b>Aucune confrontation récente</b></section>';
   return h.l.map(x=>`<div class="h2h"><div class="hhd"><span>${esc(x.lg)}</span><span>${x.d.split('-').reverse().join('/')}</span></div><div class="hrw"><span class="hn r">${esc(x.h)}</span><span class="hsc">${x.gh} : ${x.ga}</span><span class="hn">${esc(x.a)}</span></div>${x.sc.h.length||x.sc.a.length?`<div class="hgs"><span class="r">${x.sc.h.map(([n,t])=>`${esc(n)} ${t?t+"'":''}`).join('<br>')}</span><span>${x.sc.a.map(([n,t])=>`${esc(n)} ${t?t+"'":''}`).join('<br>')}</span></div>`:''}</div>`).join('')+err()}
-const loading=()=>'<p class="sub" style="margin:16px 0">Chargement…</p>';
+const loading=()=>AP.noSeason===dstr(new Date())?'<p class="sub" style="margin:16px 0">Pas disponible avec l\'abonnement gratuit de l\'API (saison en cours bloquée).</p>':'<p class="sub" style="margin:16px 0">Chargement…</p>';
 const noKey=()=>'<section class="card empty" style="margin-top:14px"><b>Données en direct non connectées</b><p class="sub" style="margin-top:6px">Ajoute ta clé API-Football dans Compte pour voir le classement et les confrontations.</p></section>';
 const err=()=>AP.err?`<p class="sub" style="color:var(--r);margin-top:10px">API : ${esc(AP.err)}</p>`:'';
 
